@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 project(linzer_examples_qt
     VERSION 0.1.0
-    DESCRIPTION "C++20 + Qt 6 Widgets desktop UI starter example"
+    DESCRIPTION "C++20 + Qt 6 Widgets Real-Time Sensor & Metric Monitor"
     LANGUAGES CXX
 )
 
@@ -16,9 +16,10 @@ option(REQUIRE_QT6 "Fail configuration if Qt6 is not found" OFF)
 
 enable_testing()
 
-# Pure C++20 domain/core library (UI-framework independent)
+# Pure C++20 domain/core library (zero Qt dependency)
 add_library(qt_example_core STATIC
-    src/core/counter_model.cpp
+    src/core/monitor_engine.cpp
+    src/core/sensor_source.cpp
 )
 
 target_include_directories(qt_example_core
@@ -32,11 +33,14 @@ else()
     target_compile_options(qt_example_core PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-# Core C++ unit tests (zero Qt/display dependency)
+# Core C++20 unit tests (zero Qt/display dependency)
 add_executable(core_tests
-    tests/counter_model_test.cpp
+    tests/monitor_engine_test.cpp
 )
 target_link_libraries(core_tests PRIVATE qt_example_core)
+if(NOT MSVC)
+    target_compile_options(core_tests PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 add_test(NAME core_tests COMMAND core_tests)
 
 # Qt 6 Widgets application and headless Qt Test suite
@@ -53,14 +57,21 @@ if(BUILD_QT_APP)
         set(CMAKE_AUTOUIC ON)
 
         add_library(qt_example_ui STATIC
+            src/ui/channel_table_model.cpp
+            src/ui/channel_table_model.hpp
             src/ui/main_window.cpp
             src/ui/main_window.hpp
+            src/ui/waveform_widget.cpp
+            src/ui/waveform_widget.hpp
         )
         target_link_libraries(qt_example_ui
             PUBLIC
                 qt_example_core
                 Qt6::Widgets
         )
+        if(NOT MSVC)
+            target_compile_options(qt_example_ui PRIVATE -Wall -Wextra)
+        endif()
 
         add_executable(linzer_qt_app
             src/main.cpp
